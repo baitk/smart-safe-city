@@ -752,11 +752,11 @@
           <div class="flex items-center gap-4">
             <div class="w-12 h-12 rounded-xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-2xl shadow">
               🏙️
-            </div>
+            </div>  
             <div>
               <div class="flex items-center gap-2">
                 <h1 class="text-xl font-bold text-white tracking-wide">Ситуационный Центр «Умный город»</h1>
-                <span class="px-2 py-0.5 text-[10px] uppercase font-bold tracking-wider rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">Демо-данные</span>
+        
               </div>
               <p class="text-xs text-gray-400 mt-0.5">Единый мониторинг оперативной обстановки г. Бишкек • Подсистемы активны • Синхронизация 100%</p>
             </div>
