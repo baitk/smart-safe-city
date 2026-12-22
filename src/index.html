@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ситуационный Центр «Безопасный город» | Smart Safe City</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              900: '#1e3a8a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Leaflet CSS & JS for Interactive Map (Reliable CDN with fallback) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script>
+    if (typeof L === 'undefined') {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"><\/script>');
+    }
+  </script>
+
+  <!-- Custom Styles & Map Fixes -->
+  <link rel="stylesheet" href="src/style.css">
+  <style>
+    /* Обязательно для корректного отображения карты Leaflet */
+    .leaflet-container {
+      width: 100%;
+      height: 100%;
+      min-height: 400px;
+      border-radius: 0.75rem;
+      z-index: 10;
+    }
+  </style>
+</head>
+<body class="theme-dark bg-[#0b0f19] text-gray-100 min-h-screen flex flex-col font-sans select-none antialiased">
+
+  <!-- Top Navigation Header -->
+  <header class="h-16 bg-[#111827] border-b border-gray-800 px-4 md:px-6 flex items-center justify-between z-30 sticky top-0 shadow-md">
+    <!-- Left: Logo & City Status -->
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-cyan-500 flex items-center justify-center text-xl shadow-lg shadow-blue-500/20">
+        🛡️
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="font-bold text-white tracking-wide text-sm md:text-base leading-tight">БЕЗОПАСНЫЙ ГОРОД</span>
+          <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-blue-500/20 text-blue-300 border border-blue-500/30">г. Бишкек</span>
+        </div>
+        <div class="flex items-center gap-2 text-[11px] text-gray-400">
+          <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 pulse-green"></span>
+          <span>Все системы в норме (99.8%)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center: Realtime Clock & Global Search -->
+    <div class="hidden lg:flex items-center gap-6">
+      <div class="font-mono text-xs text-gray-300 px-3 py-1.5 rounded-lg bg-gray-900 border border-gray-800 shadow-inner" id="realtime-clock">
+        --:--:-- • 15 окт 2026
+      </div>
+
+      <div class="relative w-72">
+        <input type="text" id="global-search-input" placeholder="Глобальный поиск по городу..." oninput="handleGlobalSearch(this.value)"
+          class="w-full bg-gray-900 border border-gray-800 text-xs rounded-lg pl-8 pr-3 py-1.5 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 transition">
+        <span class="absolute left-2.5 top-2 text-gray-400 text-xs">🔍</span>
+      </div>
+    </div>
+
+    <!-- Right: Language, Theme, Client App Shortcut, Notifications & User Role -->
+    <div class="flex items-center gap-2.5">
+      <!-- Shortcut to Client / Citizen App -->
+      <a href="client.html" title="Открыть приложение для жителей" class="flex items-center gap-1.5 px-2.5 py-1.5 bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white rounded-lg border border-emerald-500/30 text-xs font-semibold transition shadow-sm">
+        <span>📱</span> <span class="hidden sm:inline">Приложение жителя</span>
+      </a>
+
+      <!-- Language Switcher -->
+      <div class="hidden sm:flex bg-gray-900 border border-gray-800 rounded-lg p-0.5 text-xs font-semibold">
+        <button onclick="setLanguage('ru')" class="px-2 py-1 rounded bg-blue-600 text-white">RU</button>
+        <button onclick="setLanguage('ky')" class="px-2 py-1 rounded text-gray-400 hover:text-white">KY</button>
+        <button onclick="setLanguage('en')" class="px-2 py-1 rounded text-gray-400 hover:text-white">EN</button>
+      </div>
+
+      <!-- Theme Switcher -->
+      <button onclick="toggleTheme()" title="Переключить тему" class="w-8 h-8 rounded-lg bg-gray-900 border border-gray-800 flex items-center justify-center text-sm text-gray-300 hover:text-white hover:border-gray-700 transition">
+        🌓
+      </button>
+
+      <!-- Notifications Bell -->
+      <div class="relative">
+        <button onclick="switchTab('notifications')" title="Уведомления" class="w-8 h-8 rounded-lg bg-gray-900 border border-gray-800 flex items-center justify-center text-sm text-gray-300 hover:text-white hover:border-blue-500 transition relative">
+          🔔
+          <span id="notif-badge" class="hidden absolute -top-1 -right-1 inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] font-bold leading-none text-white bg-red-600 rounded-full"></span>
+        </button>
+      </div>
+
+      <!-- User Role Selector & Profile -->
+      <div id="role-selector" class="pl-2 border-l border-gray-800">
+        <!-- Injected dynamically by app.js -->
+      </div>
+    </div>
+  </header>
+
+  <!-- App Body Layout -->
+  <div class="flex flex-1 overflow-hidden">
+    <!-- Left Navigation Sidebar -->
+    <aside class="w-64 bg-[#111827] border-r border-gray-800 flex flex-col justify-between p-3 shrink-0 hidden md:flex">
+      <div class="space-y-1 overflow-y-auto pr-1" id="nav-menu">
+        <!-- Injected dynamically by app.js -->
+      </div>
+
+      <!-- Sidebar Footer Status -->
+      <div class="pt-3 border-t border-gray-800 text-[11px] text-gray-400 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Синхронизация БД
+          </span>
+          <span class="text-emerald-400 font-mono font-bold">100%</span>
+        </div>
+        <button onclick="resetDatabaseAction()" class="w-full py-1.5 bg-gray-900 hover:bg-gray-800 text-gray-300 rounded border border-gray-800 text-[10px] font-medium transition">
+          🔄 Сбросить демо-данные
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main id="main-content" class="flex-1 overflow-y-auto p-4 md:p-6 bg-[#0b0f19]">
+      <!-- Views mounted here dynamically -->
+    </main>
+  </div>
+
+  <!-- Global Modal Container -->
+  <div id="global-modal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div id="modal-content" class="bg-[#111827] border border-gray-700/80 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl">
+      <!-- Modal content rendered dynamically -->
+    </div>
+  </div>
+
+  <!-- Global Toast Alerts Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none">
+    <!-- Toasts injected jd -->
+  </div>
+
+  <!-- Seed Database Bundle for Zero-Setup / Direct Browser Execution -->
+  <script src="data/seed.js"></script>
+  <script src="src/map-utils.js"></script>
+  <!-- Core Application Scripts -->
+  <!-- hls.js для прямого эфира камер Кыргызтелекома -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
+  <script src="src/app.js"></script>
+
+  <!-- Global Search Handler Helper -->
+  <script>
+    function handleGlobalSearch(query) {
+      if (!query || !query.trim()) return;
+      const q = query.toLowerCase().trim();
+      const incMatch = window.state?.db?.incidents?.find(i => 
+        i.id.toLowerCase().includes(q) || i.title.toLowerCase().includes(q) || i.address.toLowerCase().includes(q)
+      );
+      if (incMatch) {
+        window.switchTab('incidents');
+        setTimeout(() => {
+          const input = document.getElementById('incident-search-input');
+          if (input) {
+            input.value = q;
+            window.filterIncidentsTable();
+          }
+        }, 100);
+      }
+    }
+  </script>
+</body>
+</html>
